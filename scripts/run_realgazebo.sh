@@ -72,6 +72,10 @@ if [ "$#" -eq 3 ]; then
 fi
 
 container_name="realgazebo"
+DOCKER_EXEC_ARGS="-i"
+if [ -t 0 ] && [ -t 1 ]; then
+    DOCKER_EXEC_ARGS="-it"
+fi
 
 docker stop "$container_name" 2>/dev/null
 docker rm "$container_name" 2>/dev/null
@@ -94,7 +98,7 @@ if [[ "$USE_GUI" == "true" ]]; then
     HEADLESS_ARG="false"
 fi
 
-docker exec -u user -it "$container_name" bash -c "source /opt/ros/jazzy/setup.bash && source /home/user/realgazebo/RealGazebo-ROS2/install/setup.bash && ros2 launch realgazebo realgazebo.launch.py vehicle:=/home/user/$(basename "$1") unreal_ip:=$2 headless:=$HEADLESS_ARG world:=$WORLD_TYPE"
+docker exec -u user ${DOCKER_EXEC_ARGS} "$container_name" bash -c "source /opt/ros/jazzy/setup.bash && source /home/user/realgazebo/RealGazebo-ROS2/install/setup.bash && ros2 launch realgazebo realgazebo.launch.py vehicle:=/home/user/$(basename "$1") unreal_ip:=$2 headless:=$HEADLESS_ARG world:=$WORLD_TYPE"
 
 docker stop "$container_name" 2>/dev/null
 docker rm "$container_name" 2>/dev/null

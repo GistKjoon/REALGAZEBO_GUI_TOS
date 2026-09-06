@@ -2,7 +2,23 @@ build
 install
 log
 __pycache__
+.venv/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
 
 # Large STL mesh files (downloaded by CMake)
 c-track.stl
 vils.stl
+benchmark_results.csv
+
+# 개인 테스트용 에피소드 JSON (업로드 제외)
+scripts/file1.json
+scripts/file2.json
+
+# 구형 단독 데모 스크립트 (GUI 미사용, 업로드 제외)
+scripts/scenario_circle.py
+scripts/scenario_fleet_2x2x2.py
+scripts/scenario_hover.py
+scripts/scenario_mixed_fleet.py
+scripts/scenario_square.py

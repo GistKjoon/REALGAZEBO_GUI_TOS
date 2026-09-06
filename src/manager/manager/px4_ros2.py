@@ -52,9 +52,15 @@ class PX4ROS2(Node):
                                                     f'{self.topic_prefix_fmu_}in/offboard_control_mode',
                                                     qos_profile_sensor_data)
 
+        # Trajectory setpoint 스트림을 항상 유지해야 PX4가 Offboard/Arm을 허용함
         self.traj_setpoint_publisher_ = self.create_publisher(TrajectorySetpoint,
                                                               f'{self.topic_prefix_fmu_}in/trajectory_setpoint',
                                                               10)
+        self.current_setpoint_ = TrajectorySetpoint()
+        self.current_setpoint_.position[0] = 0.0
+        self.current_setpoint_.position[1] = 0.0
+        self.current_setpoint_.position[2] = 0.0
+        self.current_setpoint_.yaw = 0.0
 
         self.vehicle_command_publisher_ = self.create_publisher(VehicleCommand,
                                                                 f'{self.topic_prefix_fmu_}in/vehicle_command',
@@ -78,6 +84,8 @@ class PX4ROS2(Node):
 
         timer_period_ocm = 0.1
         self.timer_ocm_ = self.create_timer(timer_period_ocm, self.timer_ocm_callback)
+        # Trajectory setpoint는 20Hz 이상 유지 (PX4 Offboard 요구사항)
+        self.timer_setpoint_ = self.create_timer(0.05, self.timer_setpoint_callback)
         self.arrive_target_ = False
 
     def vehicle_local_position_callback(self, msg):
@@ -124,6 +132,10 @@ class PX4ROS2(Node):
 
     def timer_ocm_callback(self):
         self.ocm_publisher_.publish(self.ocm_msg_qhac_)
+
+    def timer_setpoint_callback(self):
+        # 현재 setpoint를 지속적으로 발행해 Offboard 전환 조건 충족
+        self.traj_setpoint_publisher_.publish(self.current_setpoint_)
 
     def control_arm(self):
         arm_cmd = VehicleCommand()
@@ -172,6 +184,7 @@ class PX4ROS2(Node):
         setpoint_cmd.position[2] = z
         if heading is not None:
             setpoint_cmd.yaw = heading
+        self.current_setpoint_ = setpoint_cmd
         self.traj_setpoint_publisher_.publish(setpoint_cmd)
 
 

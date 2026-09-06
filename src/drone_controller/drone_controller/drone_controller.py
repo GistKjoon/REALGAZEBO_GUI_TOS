@@ -89,6 +89,10 @@ class DroneController(Node):
 
     def timer_ocm_callback(self):
         self.ocm_publisher_.publish(self.ocm_msg_qhac_)
+
+    def timer_setpoint_callback(self):
+        # Offboard 전환 요구사항: TrajectorySetpoint를 지속적으로 공급
+        self.traj_setpoint_publisher_.publish(self.current_setpoint_)
     
     def control_arm(self):
         self.last_command = "arm"
@@ -141,6 +145,7 @@ class DroneController(Node):
         setpoint_cmd.position[2] = z
         if heading is not None:
             setpoint_cmd.yaw = heading
+        self.current_setpoint_ = setpoint_cmd
         self.traj_setpoint_publisher_.publish(setpoint_cmd)
 
     def control_land(self):
@@ -180,6 +185,11 @@ class DroneController(Node):
         self.traj_setpoint_publisher_ = self.create_publisher(TrajectorySetpoint,
                                                               f'{self.topic_prefix_fmu_}in/trajectory_setpoint',
                                                               qos_profile_sensor_data)
+        self.current_setpoint_ = TrajectorySetpoint()
+        self.current_setpoint_.position[0] = 0.0
+        self.current_setpoint_.position[1] = 0.0
+        self.current_setpoint_.position[2] = 0.0
+        self.current_setpoint_.yaw = 0.0
 
         self.vehicle_command_publisher_ = self.create_publisher(VehicleCommand,
                                                                 f'{self.topic_prefix_fmu_}in/vehicle_command',
@@ -199,7 +209,9 @@ class DroneController(Node):
 
         timer_period_ocm = 0.1
         self.timer_ocm_ = self.create_timer(timer_period_ocm, self.timer_ocm_callback)
-        
+        # Trajectory setpoint는 20Hz 이상 유지
+        self.timer_setpoint_ = self.create_timer(0.05, self.timer_setpoint_callback)
+
         self.display_info = self.create_timer(timer_period_ocm, self.timer_display_info_callback)
         self.info_count = 0
         self.setpoint = [0, 0, 0]
