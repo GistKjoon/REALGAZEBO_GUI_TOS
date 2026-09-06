@@ -531,53 +531,6 @@ scripts/
 ~/.config/realgazebo_gui.json         # 사용자 설정 (세션 간 유지)
 ```
 
-## GitHub 업로드 안내
-
-이 작업공간 전체를 본인 GitHub 저장소로 올리는 절차입니다.
-`.gitignore`가 빌드 산출물(`build/`, `install/`, `log/`), `__pycache__`, 개인 테스트 JSON(`scripts/file1.json`, `file2.json`),
-구형 단독 데모(`scripts/scenario_*.py`), 대용량 STL 메시를 자동으로 제외하므로 `git add -A`로 안전하게 스테이징할 수 있습니다.
-
-### 이번 업로드에 포함되는 변경
-
-새로 추가되는 파일:
-
-- `README.md`(이 문서), `SYSTEM_ARCHITECTURE_KO.txt`, `docs/images/`(설명서 스크린샷 18장)
-- GUI 전체: `scripts/realgazebo_gui/`(app·backend·i18n·support)
-- 에피소드/할당 계층: `scripts/episode_*.py`, `scripts/task_*.py`, `scripts/task_algorithms/`, `scripts/rover_direct_control.py`
-- 도구: `scripts/gui_launcher.py`, `scripts/requirements-gui.txt`, `scripts/benchmark_allocation.py`,
-  `scripts/docs_screenshots.py`, `scripts/tests/`(회귀 테스트 36개)
-- 시뮬레이터 추가분: `src/realgazebo/launch/flat_one_drone.launch.py`, `src/realgazebo/worlds/flat_world.sdf`
-
-수정되는 기존 파일:
-
-- `.gitignore` — 위 제외 규칙 추가
-- `scripts/run_realgazebo.sh`, `scripts/run_control_*.sh` — GUI(비 TTY) 실행 시 `docker exec`가 실패하지 않도록 `-it`/`-i` 자동 선택
-- `src/drone_controller/drone_controller/drone_controller.py`, `src/manager/manager/px4_ros2.py` — PX4 Offboard 모드 유지에 필요한 TrajectorySetpoint 20 Hz 지속 발행
-
-### 업로드 명령
-
-본인 계정에 새 저장소를 만든 뒤, WSL 터미널에서:
-
-```bash
-cd /home/<user>/RealGazebo-ROS2
-git remote add mine https://github.com/<내계정>/<저장소이름>.git
-```
-
-스테이징 → 확인 → 커밋 → 푸시:
-
-```bash
-git add -A
-git status --short
-git commit -m "Add RealGazebo PyQt GUI (7 tabs, allocation algorithms, zones, real-map basemap, i18n)"
-git push -u mine "$(git branch --show-current):main"
-```
-
-현재 브랜치(예: `realgazebo-1.16.0`)의 내용이 본인 저장소의 `main` 브랜치로 올라갑니다.
-
-- `git status --short` 결과에 `scripts/file*.json`, `scenario_*.py`, `__pycache__`가 **없는지** 확인하세요.
-- `git remote -v`로 원본(SUV-Lab)이 아닌 **본인 원격(mine)** 에 푸시하는지 확인하세요.
-- 이 저장소는 원본 RealGazebo-ROS2에서 파생되었으므로 공개 시 원본 프로젝트의 라이선스(`LICENSE`) 조건을 함께 유지해야 합니다.
-- API 키(`ANTHROPIC_API_KEY`)는 코드/설정 어디에도 저장되지 않으며 환경 변수로만 사용됩니다 — 커밋에 포함될 것이 없습니다.
 
 ## 트러블슈팅
 
