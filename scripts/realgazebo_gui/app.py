@@ -1179,8 +1179,9 @@ class AgentStatusPanel(QWidget):
             merged["state"] = self._derive_state(merged)
             entry = self.registry.get(vid, {})
             if merged.get("local_x") is not None and merged.get("local_y") is not None:
-                merged["world_x"] = float(entry.get("spawn_x", 0.0)) + float(merged["local_x"])
-                merged["world_y"] = float(entry.get("spawn_y", 0.0)) + float(merged["local_y"])
+                # PX4 local is NED (x=north, y=east), world is ENU (x=east, y=north).
+                merged["world_x"] = float(entry.get("spawn_x", 0.0)) + float(merged["local_y"])
+                merged["world_y"] = float(entry.get("spawn_y", 0.0)) + float(merged["local_x"])
             if merged.get("local_z") is not None:
                 merged["world_z"] = float(entry.get("spawn_z", 0.0)) - float(merged["local_z"])
             self.statuses[vid] = merged

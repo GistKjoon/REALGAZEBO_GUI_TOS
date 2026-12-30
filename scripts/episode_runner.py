@@ -33,10 +33,11 @@ JSON schema:
 
 Coordinate convention:
   - `position_frame = "world_xy_local_z"` means:
-    - `x`, `y`: world/simulation XY coordinates
+    - `x`, `y`: world/simulation XY coordinates (Gazebo ENU: x = east, y = north)
     - `z`: local +up relative altitude
   - The runner converts world XY to each vehicle's PX4 local frame using the
-    spawn coordinates stored in `vehicle_registry`.
+    spawn coordinates stored in `vehicle_registry`. PX4 local is NED
+    (x = north, y = east), so the X and Y axes are swapped.
 
 `z` is stored as +up in JSON and converted to PX4 NED (-z) for position steps.
 """
@@ -193,8 +194,9 @@ class EpisodeRunner(Node):
         y = float(step.get("y", 0.0))
         z = float(step.get("z", 0.0))
         if self.position_frame == "world_xy_local_z":
-            local_x = x - spawn_x
-            local_y = y - spawn_y
+            # World is ENU (x=east, y=north), PX4 local is NED (x=north, y=east).
+            local_x = y - spawn_y
+            local_y = x - spawn_x
         else:
             local_x = x
             local_y = y

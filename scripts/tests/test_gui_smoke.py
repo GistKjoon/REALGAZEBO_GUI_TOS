@@ -3,9 +3,12 @@
 
 Requires PyQt but no display (uses the offscreen platform) and no ROS/Gazebo.
 """
+import json
 import os
 import sys
 import tempfile
+from types import SimpleNamespace
+from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -33,7 +36,41 @@ def build_window(qapp):
     return win
 
 
+def load_episode_runner():
+    """Import episode_runner without ROS (only its pure coordinate code is used)."""
+    ros = ("rclpy", "rclpy.node", "rclpy.qos", "px4_msgs", "px4_msgs.msg")
+    stubs = {name: mock.MagicMock() for name in ros}
+    stubs["rclpy.node"].Node = object
+    with mock.patch.dict(sys.modules, stubs):
+        import episode_runner
+    return episode_runner
+
+
+def check_world_axes(win):
+    """World X=east, Y=north (Gazebo ENU) <-> PX4 local x=north, y=east (NED)."""
+    runner = load_episode_runner().EpisodeRunner
+    frame = SimpleNamespace(position_frame="world_xy_local_z")
+    spawn = REGISTRY[2]
+    north, east, down = runner._resolve_position_step_xy_ned(
+        frame, spawn["spawn_x"], spawn["spawn_y"], {"x": 10.0, "y": -9.0, "z": 5.0}
+    )
+    assert (north, east, down) == (3.0, 10.0, -5.0), (north, east, down)
+
+    # The GUI maps the same PX4 position back to where the waypoint was placed.
+    panel = win.simulation_tab.agent_status
+    with mock.patch.object(panel, "registry", REGISTRY), mock.patch.object(panel, "statuses", {}):
+        panel._handle_line(json.dumps({
+            "type": "snapshot",
+            "vehicles": {"2": {"local_x": north, "local_y": east, "local_z": down, "link_state": "ok"}},
+        }))
+        status = panel.get_statuses()[2]
+    assert (status["world_x"], status["world_y"]) == (10.0, -9.0), status
+    assert status["world_z"] == spawn["spawn_z"] + 5.0, status
+
+
 def test_all(qapp, win):
+    check_world_axes(win)
+
     tabs = win.tabs
     labels = [tabs.tabText(i) for i in range(tabs.count())]
     assert labels == ["시뮬레이션", "운영", "재생", "에피소드", "작업 할당", "코파일럿", "시스템"], labels
